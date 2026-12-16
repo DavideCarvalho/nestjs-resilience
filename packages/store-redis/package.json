@@ -46,15 +46,15 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-resilience": ">=0.1.0 <1.0.0",
-    "ioredis": "^5.0.0"
+    "@dudousxd/nestjs-resilience": ">=0.1.0 <2.0.0",
+    "ioredis": "^5.0.0 || ^6.0.0"
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@testcontainers/redis": "^10.18.0",
-    "ioredis": "^5.4.2",
-    "tsup": "^8",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.6"
+    "@testcontainers/redis": "^12.2.3",
+    "ioredis": "^6.2.0",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

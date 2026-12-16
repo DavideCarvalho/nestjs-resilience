@@ -26,7 +26,7 @@ extension contributes a navigable "Resilience" entry type and an overview dashbo
 pnpm add @dudousxd/nestjs-resilience-telescope @dudousxd/nestjs-telescope
 ```
 
-`@dudousxd/nestjs-telescope` (`^1.9.0`) is a peer dependency.
+`@dudousxd/nestjs-telescope` (`^1.9.0 || ^5.0.0`) is a peer dependency.
 
 ```ts
 import { Module } from '@nestjs/common';
