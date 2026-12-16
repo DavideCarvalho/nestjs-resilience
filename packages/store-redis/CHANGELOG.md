@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-resilience-store-redis
 
+## 1.0.0
+
+### Major Changes
+
+- 188d6db: Refresh dependencies to their latest versions and promote every package still at 0.x to 1.0.0.
+
 ## 0.3.0
 
 ### Minor Changes
