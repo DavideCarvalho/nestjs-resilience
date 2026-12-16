@@ -49,18 +49,18 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-resilience": ">=0.1.0 <1.0.0",
+    "@dudousxd/nestjs-resilience": ">=0.1.0 <2.0.0",
     "@mikro-orm/core": "^6.0.0 || ^7.0.0",
     "@mikro-orm/postgresql": "^6.0.0 || ^7.0.0"
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@mikro-orm/core": "^6.6.15",
-    "@mikro-orm/postgresql": "^6.6.15",
-    "@testcontainers/postgresql": "^10.18.0",
+    "@mikro-orm/core": "^7.2.14",
+    "@mikro-orm/postgresql": "^7.2.14",
+    "@testcontainers/postgresql": "^12.2.3",
     "reflect-metadata": "^0.2.2",
-    "tsup": "^8",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.6"
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

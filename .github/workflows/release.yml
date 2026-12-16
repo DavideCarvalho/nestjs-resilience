@@ -233,7 +233,7 @@ jobs:
       # intact or the tag and Release go missing again.
       - name: Publish to npm
         if: steps.version.outputs.superseded != 'true'
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           publish-script: pnpm release
         # Deliberately no NODE_AUTH_TOKEN, and no NPM_TOKEN either: publish auth is npm trusted
