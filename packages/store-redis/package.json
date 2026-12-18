@@ -51,10 +51,10 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@testcontainers/redis": "^12.2.3",
-    "ioredis": "^6.2.0",
-    "tsup": "^9.0.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "@testcontainers/redis": "12.2.3",
+    "ioredis": "6.2.0",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

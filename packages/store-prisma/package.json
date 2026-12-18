@@ -55,11 +55,11 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@prisma/client": "^7.10.1",
-    "@testcontainers/postgresql": "^12.2.3",
-    "prisma": "^7.10.1",
-    "tsup": "^9.0.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "@prisma/client": "7.10.1",
+    "@testcontainers/postgresql": "12.2.3",
+    "prisma": "7.10.1",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
