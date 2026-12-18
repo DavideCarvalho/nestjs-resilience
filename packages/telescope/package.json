@@ -53,17 +53,17 @@
     "access": "public"
   },
   "dependencies": {
-    "@dudousxd/nestjs-diagnostics": "^0.13.0 || ^1.0.0"
+    "@dudousxd/nestjs-diagnostics": "0.13.0"
   },
   "peerDependencies": {
     "@dudousxd/nestjs-telescope": "^1.9.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-telescope": "^5.16.1",
-    "@dudousxd/nestjs-telescope-testing": "^3.2.0",
-    "@types/node": "^26.6.12",
-    "tsup": "^9.0.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "@dudousxd/nestjs-telescope": "5.16.1",
+    "@dudousxd/nestjs-telescope-testing": "3.2.0",
+    "@types/node": "26.6.12",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
