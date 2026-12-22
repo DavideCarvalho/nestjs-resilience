@@ -54,7 +54,7 @@ On a healthy circuit neither script writes: `admit` on a closed circuit only rea
 
 ### Redis cost per call
 
-Each script reads the circuit hash with a single `HMGET`, so a script call costs 2 commands (`EVALSHA` + `HMGET`) plus any write it makes.
+Each script reads the circuit hash with a single `HMGET`, so a script call costs 2 commands (`EVALSHA` + `HMGET`) plus at most one write.
 
 With `successFastPath` (the default), a success skips `record` entirely when the store's latest `admit` for that key saw a clean circuit (closed, no failures) and the store has not sent a failure for the key since. A success on a clean circuit writes nothing, so the skipped script would have been a no-op at that moment. Failures and half-open probe outcomes are always sent.
 
@@ -64,6 +64,7 @@ With `successFastPath` (the default), a success skips `record` entirely when the
 | Healthy call, `successFastPath: false` | 4 |
 | Failing call on a closed circuit | 5 (`admit` + `record` with `HINCRBY`) |
 | Short-circuited call (open) | 2 |
+| Half-open probe | 6 (3 to grant it, 3 to settle it) |
 
 **Across a fleet.** `admit` still reads Redis on every call, so a circuit another instance opened is seen on the next call. The only difference the fast path makes is to a success that was in flight while another instance changed the circuit: that success is not sent, so it does not reset failures that instance recorded, or close a circuit it just opened. Without the fast path, that late success would have closed the circuit. A skipped `record` resolves to `'closed'`, the status its `admit` saw, rather than a fresh read of Redis; the circuit-breaker policy only uses that value to emit `circuit-closed` after a probe, and probes are never skipped. The store keeps one small entry in memory per circuit key it has seen, with no eviction, so with a very large number of distinct keys set `successFastPath: false`.
 

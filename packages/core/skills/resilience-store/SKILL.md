@@ -63,10 +63,12 @@ const fleet = new RedisResilienceStore(redis);
 `SqlResilienceStore(driver, opts?)` implements the contract over any transactional driver. The driver
 is a tiny `SqlDriver`: a placeholder style (`'numbered'` for Postgres `$1`, `'positional'` for `?`),
 `transaction()` (the breaker relies on `SELECT … FOR UPDATE` locking inside it), a non-transactional
-`read()`, an optional non-transactional `run()` for single-statement writes, and `exec()` for DDL.
+`read()`, an optional non-transactional `run()` for single-statement writes, an optional `returning()`
+for single-statement writes that answer rows (primary only, never a replica), and `exec()` for DDL.
 Healthy closed-circuit calls never open a transaction: `admit` answers from `read()` unless the
 circuit transitions, and a success is one conditional `UPDATE` (via `run()`, or a one-statement
-`transaction()` when `run` is absent). Call `ensureSchema()` once at startup — it runs the idempotent
+`transaction()` when `run` is absent). With `returning()`, failures and half-open probes are one
+atomic statement each instead of a locked transaction. Call `ensureSchema()` once at startup — it runs the idempotent
 `CIRCUITS_DDL`.
 
 ```ts
@@ -78,6 +80,7 @@ const driver: SqlDriver = {
   })),
   read: (sql, params) => db.query(sql, params).then((r) => r.rows),
   run: (sql, params) => db.query(sql, params).then(() => undefined),
+  returning: (sql, params) => db.query(sql, params).then((r) => r.rows),
   exec: (sql) => db.query(sql).then(() => undefined),
 };
 

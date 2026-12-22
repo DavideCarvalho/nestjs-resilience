@@ -95,7 +95,7 @@ ResilienceModule.forRootAsync({
 });
 ```
 
-Atomicity uses a transaction with `SELECT … FOR UPDATE`. Prefer migrations? Import the `CIRCUITS_DDL` string instead of calling `ensureSchema()`.
+Every state change is one atomic Postgres statement. Prefer migrations? Import the `CIRCUITS_DDL` string instead of calling `ensureSchema()`.
 
 </Tab>
 <Tab value="Prisma">
@@ -143,7 +143,7 @@ ResilienceModule.forRootAsync({
 });
 ```
 
-Uses `em.transactional()` — make sure transactions aren't disabled on your config.
+Every state change is one atomic Postgres statement.
 
 </Tab>
 <Tab value="Drizzle">
@@ -211,6 +211,7 @@ interface SqlDriver {
   transaction<R>(body: (tx: SqlTx) => Promise<R>): Promise<R>; // MUST allow `SELECT … FOR UPDATE`
   read(sql: string, params: unknown[]): Promise<unknown[]>;    // non-transactional read
   run?(sql: string, params: unknown[]): Promise<void>;         // optional non-transactional write
+  returning?(sql: string, params: unknown[]): Promise<unknown[]>; // optional write that returns rows
   exec(sql: string): Promise<void>;                            // run a DDL statement
 }
 
@@ -219,7 +220,7 @@ interface SqlResilienceStoreOptions {
 }
 ```
 
-Here's the entire TypeORM adapter — your own engine follows the same shape, only the four driver methods change:
+Here's the entire TypeORM adapter — your own engine follows the same shape, only the driver methods change:
 
 ```ts title="my-engine.store.ts"
 import { SqlResilienceStore, type SqlDriver, type SqlResilienceStoreOptions } from '@dudousxd/nestjs-resilience';
@@ -243,16 +244,22 @@ function typeOrmDriver(ds: DataSource): SqlDriver {
       ),
     read: (sql, params) => ds.query(sql, params) as Promise<unknown[]>,
     run: async (sql, params) => { await ds.query(sql, params); },
+    returning: async (sql, params) => {
+      const result = await ds.query(sql, params); // TypeORM: `[rows, affected]` for an UPDATE
+      return Array.isArray(result[0]) ? result[0] : result;
+    },
     exec: async (sql) => { await ds.query(sql); },
   };
 }
 ```
 
 <Callout type="warn">
-Atomicity lives in **your `transaction`**. `SqlResilienceStore` issues a `SELECT … FOR UPDATE` inside the callback and relies on it holding a row lock for the duration of the transaction — that's what hands the half-open probe to exactly one instance. If your engine can't lock the row (or serialize the transaction), the store is not safe under concurrency.
+Without `returning`, atomicity lives in **your `transaction`**. `SqlResilienceStore` issues a `SELECT … FOR UPDATE` inside the callback and relies on it holding a row lock for the duration of the transaction — that's what hands the half-open probe to exactly one instance. If your engine can't lock the row (or serialize the transaction), the store is not safe under concurrency.
 </Callout>
 
-The common path stays off the lock. `admit` reads the row with a plain `read` and answers directly whenever the decision leaves the state unchanged (closed, open and still cooling down, or half-open with every probe slot taken); only a transition takes the transaction. A success that isn't a probe is one conditional `UPDATE` that matches no row when the circuit is already clean, so a healthy circuit costs two plain statements per call and is never rewritten. That `UPDATE` goes through `run` when the driver provides it, and through a one-statement `transaction` otherwise. The TypeORM, Prisma and MikroORM adapters provide `run`; implement it in your own driver so the success path skips the transaction too.
+The common path stays off the lock. `admit` reads the row with a plain `read` and answers directly whenever the decision leaves the state unchanged (closed, open and still cooling down, or half-open with every probe slot taken); only a transition writes. A success that isn't a probe is one conditional `UPDATE` that matches no row when the circuit is already clean, so a healthy circuit costs two plain statements per call and is never rewritten. That `UPDATE` goes through `run` when the driver provides it, and through a one-statement `transaction` otherwise. The TypeORM, Prisma and MikroORM adapters provide `run`; implement it in your own driver so the success path skips the transaction too.
+
+With `returning` (a non-transactional write that answers its `RETURNING` rows, always on the primary), a failure, a probe grant and a probe outcome are one atomic statement each: an upsert or a conditional `UPDATE` that the database evaluates on the row it locks. Without it they run in your `transaction`, which takes three statements plus `BEGIN` and `COMMIT` and holds the row lock across them.
 
 A key that has only ever succeeded has no row in the table. A missing row reads as the closed default, so `snapshot()` reports the same state either way; don't rely on the table to list every circuit key.
 
