@@ -48,9 +48,9 @@ Each circuit is stored as a Redis hash at `{keyPrefix}{circuitKey}` with the fol
 | `openUntil` | Unix-ms timestamp after which a half-open probe is allowed. |
 | `probes` | Number of in-flight half-open probes currently admitted. |
 
-`admit` and `record` are each a single Lua script executed atomically on the Redis server, so all state transitions for a given circuit happen in one round-trip with no intermediate state visible to other callers. This is what prevents two concurrent requests from both being admitted as half-open probes (the classic race in distributed circuit breakers).
+Every state transition is a single Lua script executed atomically on the Redis server, with no intermediate state visible to other callers. `admit` first reads the circuit with one `HMGET` and answers from it when nothing would change (closed, still cooling down, or every probe slot taken); otherwise the script decides again on the current state. This is what prevents two concurrent requests from both being admitted as half-open probes (the classic race in distributed circuit breakers).
 
-On a healthy circuit neither script writes: `admit` on a closed circuit only reads, and `record` skips the `HSET` when a success lands on a circuit that is already closed with no failures. A key that has only ever succeeded has no hash; a missing hash reads as the closed default, so `snapshot()` is unaffected.
+On a healthy circuit nothing is written: `admit` on a closed circuit only reads, and `record` skips the `HSET` when a success lands on a circuit that is already closed with no failures. A key that has only ever succeeded has no hash; a missing hash reads as the closed default, so `snapshot()` is unaffected.
 
 ### Redis cost per call
 
@@ -60,11 +60,13 @@ With `successFastPath` (the default), a success skips `record` entirely when the
 
 | Call | Commands |
 |---|---|
-| Healthy call (closed, success), fast path on | 2 (`admit` only) |
-| Healthy call, `successFastPath: false` | 4 |
-| Failing call on a closed circuit | 5 (`admit` + `record` with `HINCRBY`) |
-| Short-circuited call (open) | 2 |
-| Half-open probe | 6 (3 to grant it, 3 to settle it) |
+| Healthy call (closed, success), fast path on | 1 (`admit` only) |
+| Healthy call, `successFastPath: false` | 3 |
+| Failing call on a closed circuit | 4 (`admit` + `record` with `HINCRBY`) |
+| Short-circuited call (open) | 1 |
+| Half-open probe | 7 (4 to grant it, 3 to settle it) |
+
+An ioredis `Cluster` whose `scaleReads` is not `'master'` could answer that first read from a lagging replica, so there `admit` always runs the script: one more command per call.
 
 **Across a fleet.** `admit` still reads Redis on every call, so a circuit another instance opened is seen on the next call. The only difference the fast path makes is to a success that was in flight while another instance changed the circuit: that success is not sent, so it does not reset failures that instance recorded, or close a circuit it just opened. Without the fast path, that late success would have closed the circuit. A skipped `record` resolves to `'closed'`, the status its `admit` saw, rather than a fresh read of Redis; the circuit-breaker policy only uses that value to emit `circuit-closed` after a probe, and probes are never skipped. The store keeps one small entry in memory per circuit key it has seen, with no eviction, so with a very large number of distinct keys set `successFastPath: false`.
 

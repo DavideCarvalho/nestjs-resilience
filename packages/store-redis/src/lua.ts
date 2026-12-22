@@ -1,5 +1,5 @@
 /**
- * Atomic admit. KEYS[1] = circuit hash. ARGV: now, halfOpenMax.
+ * Atomic admit, run when a plain read says admitting changes the circuit. KEYS[1] = circuit hash. ARGV: now, halfOpenMax.
  * Mirrors InMemoryResilienceStore.admit. Returns {allow(1/0), probe(1/0), status, clean(1/0)}, where
  * `clean` means the circuit was closed with no failures and no open-until mark when this script read
  * it (the store uses it for its client-side success fast path). The hash is read with one HMGET.

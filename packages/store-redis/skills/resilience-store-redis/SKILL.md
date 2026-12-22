@@ -54,7 +54,7 @@ export class AppModule {}
 The constructor is `new RedisResilienceStore(redis, opts?)`. `RedisResilienceStoreOptions` accepts
 `keyPrefix` (default `'resilience:cb:'`), a `clock`, and `successFastPath` (default `true`: a
 success after an `admit` that saw a clean closed circuit skips the `record` script, so a healthy
-call costs 2 Redis commands instead of 4; failures and probe outcomes are always sent). On construction it registers the two Lua
+call costs 1 Redis command instead of 3; failures and probe outcomes are always sent). On construction it registers the two Lua
 commands on the client via `defineCommand` — idempotently, so reusing a shared client is safe.
 
 ```ts
