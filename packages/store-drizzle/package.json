@@ -1,6 +1,6 @@
 {
   "name": "@dudousxd/nestjs-resilience-store-drizzle",
-  "version": "0.2.1",
+  "version": "1.0.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DavideCarvalho/nestjs-resilience.git",
@@ -47,16 +47,16 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-resilience": ">=0.1.0 <1.0.0",
+    "@dudousxd/nestjs-resilience": ">=0.1.0 <2.0.0",
     "drizzle-orm": "^0.36.0 || ^0.37.0 || ^0.38.0 || ^0.39.0 || ^0.40.0 || ^0.41.0 || ^0.42.0 || ^0.43.0 || ^0.44.0 || ^0.45.0"
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@types/better-sqlite3": "^7.6.11",
-    "better-sqlite3": "^11.10.0",
-    "drizzle-orm": "^0.45.2",
-    "tsup": "^8",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.6"
+    "@types/better-sqlite3": "^9.6.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

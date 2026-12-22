@@ -1,4 +1,4 @@
-export const VERSION = '0.3.6';
+export const VERSION = '1.0.1';
 
 export { InMemoryResilienceStore } from './breaker/in-memory.store';
 export type {

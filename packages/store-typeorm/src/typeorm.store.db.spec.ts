@@ -73,4 +73,25 @@ suite('TypeOrmResilienceStore (real Postgres)', () => {
     const rows = await ds.query('SELECT 1 FROM resilience_circuits WHERE key = $1', ['fresh']);
     expect(rows).toHaveLength(0);
   });
+
+  it('counts every concurrent failure and grants exactly halfOpenMax probes', async () => {
+    const clock = new FakeClock();
+    clock.advance(1_700_000_000_000);
+    const store = new TypeOrmResilienceStore(ds, { clock });
+    const cfg = { threshold: 41, cooldownMs: 1000, halfOpenMax: 2 };
+    const fail = () => store.record('burst', cfg, false, false);
+    await Promise.all(Array.from({ length: 40 }, fail));
+    expect(await store.snapshot('burst')).toEqual({ status: 'closed', failures: 40 });
+    expect(await fail()).toBe('open');
+    clock.advance(1000);
+    const admissions = await Promise.all(
+      Array.from({ length: 30 }, () => store.admit('burst', cfg)),
+    );
+    expect(admissions.filter((a) => a.probe)).toHaveLength(2);
+    expect(admissions.filter((a) => a.allow)).toHaveLength(2);
+    expect(await store.record('burst', cfg, false, true)).toBe('open');
+    expect(await store.snapshot('burst')).toMatchObject({ status: 'open', failures: 41 });
+    expect(await store.record('burst', cfg, true, true)).toBe('closed');
+    expect(await store.snapshot('burst')).toEqual({ status: 'closed', failures: 0 });
+  });
 });

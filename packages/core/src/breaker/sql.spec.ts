@@ -24,8 +24,10 @@ class FakeSqlDriver implements SqlDriver {
   rowWrites = 0;
   private lock: Promise<void> = Promise.resolve();
   run?: (sql: string, params: unknown[]) => Promise<void>;
+  returning?: (sql: string, params: unknown[]) => Promise<unknown[]>;
 
-  constructor(withRun = true) {
+  constructor(withRun = true, withReturning = false) {
+    if (withReturning) this.returning = (sql, params) => this.execute(sql, params);
     if (withRun) {
       this.run = async (sql, params) => {
         await this.execute(sql, params);
@@ -63,6 +65,7 @@ class FakeSqlDriver implements SqlDriver {
     await new Promise((r) => setImmediate(r));
     this.roundTrips += 1;
     const text = sql.trim();
+    if (text.includes('DO UPDATE') || text.includes('RETURNING')) return this.atomic(text, params);
     if (text.startsWith('INSERT')) {
       const key = params[0] as string;
       if (!this.rows.has(key)) {
@@ -98,6 +101,42 @@ class FakeSqlDriver implements SqlDriver {
     return [];
   }
 
+  /** The single-statement writes: each one runs to completion, like a statement on a locked row. */
+  private atomic(text: string, params: unknown[]): unknown[] {
+    const key = params[0] as string;
+    const row = this.rows.get(key);
+    if (text.startsWith('UPDATE')) {
+      const [, now, max] = params as [string, number, number];
+      if (row?.status === 'open' && row.open_until <= now && max > 0) row.probes = 1;
+      else if (row?.status === 'half-open' && row.probes < max) row.probes += 1;
+      else return [];
+      row.status = 'half-open';
+    } else if (text.includes('RETURNING')) {
+      const [, status, open_until, threshold, openUntil] = params as [
+        string,
+        string,
+        number,
+        number,
+        number,
+      ];
+      if (!row) this.rows.set(key, { status, failures: 1, open_until, probes: 0 });
+      else {
+        const halfOpen = row.status === 'half-open';
+        if (!halfOpen) row.failures += 1;
+        if (halfOpen || row.failures >= threshold) {
+          Object.assign(row, { status: 'open', open_until: openUntil });
+        }
+      }
+    } else {
+      const status = text.includes("SET status = 'closed'") ? 'closed' : 'open';
+      const failures = status === 'closed' ? 0 : (row?.failures ?? 0);
+      const probes = Math.max(0, (row?.probes ?? 0) - 1);
+      this.rows.set(key, { status, failures, open_until: params[1] as number, probes });
+    }
+    this.rowWrites += 1;
+    return [{ status: this.rows.get(key)?.status }];
+  }
+
   reset(): void {
     this.transactions = 0;
     this.roundTrips = 0;
@@ -116,6 +155,80 @@ runResilienceStoreContract(
   'SqlResilienceStore (driver without run)',
   (clock) => new SqlResilienceStore(new FakeSqlDriver(false), { clock }),
 );
+
+runResilienceStoreContract(
+  'SqlResilienceStore (driver with returning)',
+  (clock) => new SqlResilienceStore(new FakeSqlDriver(true, true), { clock }),
+);
+
+describe('SqlResilienceStore with a driver that has returning()', () => {
+  const setup = () => {
+    const clock = new FakeClock();
+    const driver = new FakeSqlDriver(true, true);
+    return { clock, driver, store: new SqlResilienceStore(driver, { clock }) };
+  };
+
+  it('records a failure with one statement and no transaction', async () => {
+    const { driver, store } = setup();
+    expect(await store.record('k', cfg, false, false)).toBe('closed');
+    expect(await store.record('k', cfg, false, false)).toBe('closed');
+    expect(await store.record('k', cfg, false, false)).toBe('open');
+    expect(driver.transactions).toBe(0);
+    expect(driver.roundTrips).toBe(3);
+  });
+
+  it('grants and settles a probe without a transaction', async () => {
+    const { clock, driver, store } = setup();
+    for (let i = 0; i < 3; i++) await store.record('k', cfg, false, false);
+    clock.advance(1000);
+    driver.reset();
+    expect(await store.admit('k', cfg)).toEqual({ allow: true, probe: true, status: 'half-open' });
+    expect(await store.record('k', cfg, false, true)).toBe('open');
+    expect(driver.transactions).toBe(0);
+    expect(driver.roundTrips).toBe(3);
+    expect(driver.rows.get('k')).toEqual({
+      status: 'open',
+      failures: 3,
+      open_until: 2000,
+      probes: 0,
+    });
+  });
+
+  it('a caller that loses the race for the probe is rejected from a second read', async () => {
+    const { clock, driver, store } = setup();
+    for (let i = 0; i < 3; i++) await store.record('k', cfg, false, false);
+    clock.advance(1000);
+    driver.reset();
+    const [a, b] = await Promise.all([store.admit('k', cfg), store.admit('k', cfg)]);
+    expect([a.probe, b.probe].sort()).toEqual([false, true]);
+    expect([a, b].find((x) => !x.probe)).toEqual({
+      allow: false,
+      probe: false,
+      status: 'half-open',
+    });
+    expect(driver.transactions).toBe(0);
+  });
+
+  it('honours limits a database integer cannot hold', async () => {
+    const { store } = setup();
+    const never = { threshold: Number.POSITIVE_INFINITY, cooldownMs: 1000 };
+    for (let i = 0; i < 5; i++) expect(await store.record('k', never, false, false)).toBe('closed');
+    const fraction = { threshold: 5.5, cooldownMs: 1000 };
+    expect(await store.record('k', fraction, false, false)).toBe('open');
+  });
+
+  it('with halfOpenMax 0 no probe is ever granted', async () => {
+    const { clock, store } = setup();
+    const none = { ...cfg, halfOpenMax: 0 };
+    for (let i = 0; i < 3; i++) await store.record('k', none, false, false);
+    clock.advance(1000);
+    expect(await store.admit('k', none)).toEqual({
+      allow: false,
+      probe: false,
+      status: 'half-open',
+    });
+  });
+});
 
 describe('SqlResilienceStore round trips', () => {
   it('a successful call on a closed circuit takes no transaction and writes nothing', async () => {

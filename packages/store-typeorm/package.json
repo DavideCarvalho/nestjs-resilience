@@ -1,6 +1,6 @@
 {
   "name": "@dudousxd/nestjs-resilience-store-typeorm",
-  "version": "0.2.2",
+  "version": "1.0.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DavideCarvalho/nestjs-resilience.git",
@@ -48,17 +48,17 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-resilience": ">=0.1.0 <1.0.0",
-    "typeorm": "^0.3.0"
+    "@dudousxd/nestjs-resilience": ">=0.1.0 <2.0.0",
+    "typeorm": "^0.3.0 || ^1.0.0"
   },
   "devDependencies": {
     "@dudousxd/nestjs-resilience": "workspace:^",
-    "@testcontainers/postgresql": "^10.18.0",
-    "pg": "^8.21.0",
+    "@testcontainers/postgresql": "^12.2.3",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "tsup": "^8",
-    "typeorm": "^0.3.30",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.6"
+    "tsup": "^9.0.0",
+    "typeorm": "^1.1.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

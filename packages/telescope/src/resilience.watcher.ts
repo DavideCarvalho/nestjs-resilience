@@ -17,11 +17,7 @@ const RESILIENCE_CHANNEL_PREFIX = `${CHANNEL_PREFIX}:resilience:`;
 const FAILED_EVENTS: ReadonlySet<string> = new Set(['circuit-opened', 'short-circuited']);
 
 export type ResilienceEventType =
-  | 'circuit-opened'
-  | 'circuit-closed'
-  | 'circuit-half-open'
-  | 'short-circuited'
-  | 'failover';
+  'circuit-opened' | 'circuit-closed' | 'circuit-half-open' | 'short-circuited' | 'failover';
 
 /** What a recorded resilience entry looks like in the dashboard. */
 export interface ResilienceEntryContent {

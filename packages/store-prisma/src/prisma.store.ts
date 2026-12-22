@@ -33,6 +33,7 @@ function prismaDriver(prisma: PrismaLike): SqlDriver {
     run: async (sql, params) => {
       await prisma.$executeRawUnsafe(sql, ...params);
     },
+    returning: (sql, params) => prisma.$queryRawUnsafe<unknown[]>(sql, ...params),
     exec: async (sql) => {
       await prisma.$executeRawUnsafe(sql);
     },

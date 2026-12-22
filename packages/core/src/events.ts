@@ -1,9 +1,5 @@
 export type ResilienceEventType =
-  | 'circuit-opened'
-  | 'circuit-closed'
-  | 'circuit-half-open'
-  | 'short-circuited'
-  | 'failover';
+  'circuit-opened' | 'circuit-closed' | 'circuit-half-open' | 'short-circuited' | 'failover';
 
 export interface ResilienceEvent {
   type: ResilienceEventType;
