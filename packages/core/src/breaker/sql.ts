@@ -6,6 +6,7 @@ import {
   INITIAL_CIRCUIT_STATE,
 } from './state-machine';
 import type { ResilienceStore } from './store';
+import { SuccessFastPath } from './success-fast-path';
 import type { Admission, BreakerConfig, CircuitSnapshot, CircuitStatus } from './types';
 
 /**
@@ -196,6 +197,15 @@ export interface SqlDriver {
 
 export interface SqlResilienceStoreOptions {
   clock?: Clock;
+  /**
+   * Skip the `UPDATE` for a success when this store's latest `admit` for the key read a clean circuit
+   * (closed, no failures) and this store has not recorded a failure for it since, so a healthy call
+   * is one statement. `admit` still reads the database on every call, and failures and probe outcomes
+   * are always written. A skipped success does not close a circuit another instance opened while the
+   * call was in flight. Keeps one small entry in memory per key, with no eviction: with very many
+   * distinct keys, set `false`. Default `true`.
+   */
+  successFastPath?: boolean;
 }
 
 /**
@@ -206,6 +216,7 @@ export interface SqlResilienceStoreOptions {
 export class SqlResilienceStore implements ResilienceStore {
   private readonly stmts: SqlStatements;
   private readonly clock: Clock;
+  private readonly fastPath: SuccessFastPath | undefined;
 
   constructor(
     private readonly driver: SqlDriver,
@@ -213,6 +224,7 @@ export class SqlResilienceStore implements ResilienceStore {
   ) {
     this.stmts = statements(driver.placeholders);
     this.clock = opts.clock ?? systemClock;
+    this.fastPath = (opts.successFastPath ?? true) ? new SuccessFastPath() : undefined;
   }
 
   ensureSchema(): Promise<void> {
@@ -271,9 +283,11 @@ export class SqlResilienceStore implements ResilienceStore {
     probe: boolean,
   ): Promise<CircuitStatus> {
     if (ok && !probe) {
+      if (this.fastPath?.canSkipSuccess(key)) return 'closed';
       await this.runOne(this.stmts.closeIfDirty, [key]);
       return 'closed';
     }
+    if (!ok) this.fastPath?.failing(key);
     if (this.driver.returning) {
       const now = this.clock.now();
       if (probe) {
@@ -320,8 +334,10 @@ export class SqlResilienceStore implements ResilienceStore {
     cfg: BreakerConfig,
     now: number,
   ): Promise<Admission | undefined> {
+    const learn = this.fastPath?.startRead(key);
     const rows = await this.driver.read(this.stmts.selectPlain, [key]);
     const prev = rowToState(rows[0] as Record<string, unknown> | undefined);
+    learn?.(prev.status === 'closed' && prev.failures === 0 && prev.openUntil === 0);
     const { state, admission } = computeAdmit(prev, cfg, now);
     return sameState(prev, state) ? admission : undefined;
   }

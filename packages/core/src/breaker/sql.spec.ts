@@ -161,6 +161,54 @@ runResilienceStoreContract(
   (clock) => new SqlResilienceStore(new FakeSqlDriver(true, true), { clock }),
 );
 
+runResilienceStoreContract(
+  'SqlResilienceStore (successFastPath off)',
+  (clock) =>
+    new SqlResilienceStore(new FakeSqlDriver(true, true), { clock, successFastPath: false }),
+);
+
+describe('SqlResilienceStore success fast path', () => {
+  const fleet = () => {
+    const driver = new FakeSqlDriver(true, true);
+    const make = () => new SqlResilienceStore(driver, { clock: new FakeClock() });
+    return { driver, a: make(), b: make() };
+  };
+
+  it('a success after a local failure is written and resets the count', async () => {
+    const { a } = fleet();
+    await a.admit('k', cfg);
+    await a.record('k', cfg, false, false);
+    await a.record('k', cfg, true, false);
+    expect(await a.snapshot('k')).toEqual({ status: 'closed', failures: 0 });
+  });
+
+  it('a read in flight when a failure is sent cannot mark the circuit clean', async () => {
+    const { a } = fleet();
+    const stale = a.admit('k', cfg);
+    const failure = a.record('k', cfg, false, false);
+    await Promise.all([stale, failure]);
+    await a.record('k', cfg, true, false);
+    expect(await a.snapshot('k')).toEqual({ status: 'closed', failures: 0 });
+  });
+
+  it('a success in flight does not close a circuit another instance opened', async () => {
+    const { a, b } = fleet();
+    await a.admit('k', cfg);
+    for (let i = 0; i < 3; i++) await b.record('k', cfg, false, false);
+    expect(await a.record('k', cfg, true, false)).toBe('closed');
+    expect((await a.snapshot('k')).status).toBe('open');
+    expect((await a.admit('k', cfg)).allow).toBe(false);
+  });
+
+  it('a success that follows an admit which saw failures resets them', async () => {
+    const { a, b } = fleet();
+    await b.record('k', cfg, false, false);
+    await a.admit('k', cfg);
+    await a.record('k', cfg, true, false);
+    expect((await b.snapshot('k')).failures).toBe(0);
+  });
+});
+
 describe('SqlResilienceStore with a driver that has returning()', () => {
   const setup = () => {
     const clock = new FakeClock();
@@ -240,13 +288,16 @@ describe('SqlResilienceStore round trips', () => {
       expect(await store.record('k', cfg, true, a.probe)).toBe('closed');
     }
     expect(driver.transactions).toBe(0);
-    expect(driver.roundTrips).toBe(10);
+    expect(driver.roundTrips).toBe(5);
     expect(driver.rowWrites).toBe(0);
   });
 
   it('falls back to a one-statement transaction when the driver has no run()', async () => {
     const driver = new FakeSqlDriver(false);
-    const store = new SqlResilienceStore(driver, { clock: new FakeClock() });
+    const store = new SqlResilienceStore(driver, {
+      clock: new FakeClock(),
+      successFastPath: false,
+    });
     await store.admit('k', cfg);
     await store.record('k', cfg, true, false);
     expect(driver.transactions).toBe(1);
