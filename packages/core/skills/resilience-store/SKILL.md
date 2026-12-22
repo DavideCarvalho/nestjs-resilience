@@ -62,12 +62,15 @@ const fleet = new RedisResilienceStore(redis);
 
 `SqlResilienceStore(driver, opts?)` implements the contract over any transactional driver. The driver
 is a tiny `SqlDriver`: a placeholder style (`'numbered'` for Postgres `$1`, `'positional'` for `?`),
-`transaction()` (the breaker relies on `SELECT … FOR UPDATE` locking inside it), a non-transactional
-`read()`, an optional non-transactional `run()` for single-statement writes, and `exec()` for DDL.
-Healthy closed-circuit calls never open a transaction: `admit` answers from `read()` unless the
-circuit transitions, and a success is one conditional `UPDATE` (via `run()`, or a one-statement
-`transaction()` when `run` is absent). Call `ensureSchema()` once at startup — it runs the idempotent
-`CIRCUITS_DDL`.
+`transaction()` (the fallback path relies on `SELECT … FOR UPDATE` locking inside it), a non-transactional
+`read()`, an optional non-transactional `run()` for single-statement writes, an optional `returning()`
+for single-statement writes that answer rows (primary only, never a replica), and `exec()` for DDL.
+Healthy closed-circuit calls avoid the locked load→compute→persist cycle: `admit` answers from `read()`
+unless the circuit transitions, and a success is one conditional `UPDATE` (via `run()`, or a
+one-statement `transaction()` when `run` is absent). With `returning()`, a recorded failure, a probe
+grant and a probe settlement are each one atomic statement instead of a locked transaction (a half-open
+probe takes 3 statements in total instead of 11); without `returning()`, custom drivers keep the
+locked-transaction path. Call `ensureSchema()` once at startup — it runs the idempotent `CIRCUITS_DDL`.
 
 ```ts
 const driver: SqlDriver = {
@@ -78,6 +81,7 @@ const driver: SqlDriver = {
   })),
   read: (sql, params) => db.query(sql, params).then((r) => r.rows),
   run: (sql, params) => db.query(sql, params).then(() => undefined),
+  returning: (sql, params) => db.query(sql, params).then((r) => r.rows),
   exec: (sql) => db.query(sql).then(() => undefined),
 };
 
@@ -85,8 +89,9 @@ const store = new SqlResilienceStore(driver);
 await store.ensureSchema(); // runs CIRCUITS_DDL: CREATE TABLE IF NOT EXISTS resilience_circuits (...)
 ```
 
-The packaged adapters (`-store-typeorm`, `-store-mikro-orm`, `-store-prisma`, `-store-drizzle`) are
-thin wrappers around exactly this base.
+The packaged adapters (`-store-typeorm`, `-store-mikro-orm`, `-store-prisma`) are thin wrappers around
+exactly this base; `-store-drizzle` implements the contract directly over Drizzle on SQLite, with its
+statements prepared once.
 
 ### 3. Validate a custom store against the shared contract
 

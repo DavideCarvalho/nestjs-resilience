@@ -27,6 +27,11 @@ function typeOrmDriver(ds: DataSource): SqlDriver {
     run: async (sql, params) => {
       await ds.query(sql, params);
     },
+    returning: async (sql, params) => {
+      // TypeORM answers `[rows, affected]` for an UPDATE and plain rows for an INSERT.
+      const result = (await ds.query(sql, params)) as unknown[];
+      return Array.isArray(result[0]) ? (result[0] as unknown[]) : result;
+    },
     exec: async (sql) => {
       await ds.query(sql);
     },

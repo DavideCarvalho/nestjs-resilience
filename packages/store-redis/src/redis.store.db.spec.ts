@@ -112,17 +112,32 @@ suite('RedisResilienceStore (real Redis)', () => {
       });
     }
 
-    it('a healthy call costs 2 commands with the fast path (admit only)', async () => {
+    it('a healthy call costs 1 command with the fast path (one read)', async () => {
       const c = await healthyCalls(new RedisResilienceStore(redis, { keyPrefix: 'cost-fp:' }));
-      expect(c).toEqual({ evalsha: N, hmget: N });
-      expect(total(c) / N).toBe(2);
+      expect(c).toEqual({ hmget: N });
+      expect(total(c) / N).toBe(1);
     });
 
-    it('a healthy call costs 4 commands without the fast path (one HMGET per script)', async () => {
+    it('a healthy call costs 3 commands without the fast path', async () => {
       const c = await healthyCalls(
         new RedisResilienceStore(redis, { keyPrefix: 'cost-nofp:', successFastPath: false }),
       );
-      expect(c).toEqual({ evalsha: 2 * N, hmget: 2 * N });
+      expect(c).toEqual({ evalsha: N, hmget: 2 * N });
+    });
+
+    it('a half-open probe costs 4 commands to grant and 3 to settle', async () => {
+      const store = new RedisResilienceStore(redis, { keyPrefix: 'cost-probe:' });
+      const once = { threshold: 1, cooldownMs: 0 };
+      await store.record('k', once, false, false);
+      const c = await countCommands(async () => {
+        for (let i = 0; i < N; i++) {
+          const a = await store.admit('k', once);
+          expect(a.probe).toBe(true);
+          expect(await store.record('k', once, false, a.probe)).toBe('open');
+        }
+      });
+      expect(c).toEqual({ evalsha: 2 * N, hmget: 3 * N, hset: 2 * N });
+      expect(await redis.hget('cost-probe:k', 'probes')).toBe('0');
     });
 
     it('scripts never read the hash field by field', async () => {

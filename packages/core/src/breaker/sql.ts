@@ -31,6 +31,42 @@ interface SqlStatements {
   selectPlain: string;
   updateState: string;
   closeIfDirty: string;
+  recordFailure: CompiledSql;
+  settleProbeOk: CompiledSql;
+  settleProbeFailed: CompiledSql;
+  takeProbe: CompiledSql;
+}
+
+/** A statement whose values may repeat, with the parameter order its dialect needs. */
+interface CompiledSql {
+  text: string;
+  bind(...values: unknown[]): unknown[];
+}
+
+/** Compile `{1}`, `{2}`, … into `$1`, `$2`, … or into `?` with the values repeated in order. */
+function compile(style: SqlPlaceholderStyle, template: string): CompiledSql {
+  if (style === 'numbered') {
+    return { text: template.replace(/\{(\d+)\}/g, '$$$1'), bind: (...values) => values };
+  }
+  const order: number[] = [];
+  const text = template.replace(/\{(\d+)\}/g, (_, n: string) => {
+    order.push(Number(n) - 1);
+    return '?';
+  });
+  return { text, bind: (...values) => order.map((i) => values[i]) };
+}
+
+/**
+ * Settle a probe: give its slot back and leave the circuit `closed` or `open`. Parameters: key,
+ * open_until. A missing row starts from a fresh circuit, like the locked cycle.
+ */
+function settleProbe(status: 'closed' | 'open', failures: string): string {
+  return `
+INSERT INTO resilience_circuits (key, status, failures, open_until, probes)
+VALUES ({1}, '${status}', 0, CAST({2} AS BIGINT), 0)
+ON CONFLICT (key) DO UPDATE
+SET status = '${status}', failures = ${failures}, open_until = CAST({2} AS BIGINT),
+    probes = CASE WHEN resilience_circuits.probes > 0 THEN resilience_circuits.probes - 1 ELSE 0 END;`;
 }
 
 /** Build the statement set for a dialect. Single source of truth for the breaker's SQL. */
@@ -64,6 +100,36 @@ WHERE key = ${p(5)};`,
 UPDATE resilience_circuits
 SET status = 'closed', failures = 0, open_until = 0
 WHERE key = ${p(1)} AND (status <> 'closed' OR failures <> 0 OR open_until <> 0);`,
+    // computeRecord for a non-probe failure, as one atomic statement. Parameters: key, the status and
+    // open_until of a fresh circuit after this failure, the threshold, open_until if this one opens it.
+    recordFailure: compile(
+      style,
+      `
+INSERT INTO resilience_circuits AS c (key, status, failures, open_until, probes)
+VALUES ({1}, {2}, 1, CAST({3} AS BIGINT), 0)
+ON CONFLICT (key) DO UPDATE
+SET status = CASE WHEN c.status = 'half-open' OR c.failures + 1 >= CAST({4} AS INTEGER)
+      THEN 'open' ELSE c.status END,
+    open_until = CASE WHEN c.status = 'half-open' OR c.failures + 1 >= CAST({4} AS INTEGER)
+      THEN CAST({5} AS BIGINT) ELSE c.open_until END,
+    failures = CASE WHEN c.status = 'half-open' THEN c.failures ELSE c.failures + 1 END
+RETURNING status;`,
+    ),
+    settleProbeOk: compile(style, settleProbe('closed', '0')),
+    settleProbeFailed: compile(style, settleProbe('open', 'resilience_circuits.failures')),
+    // Take a half-open probe slot, opening the half-open window if the cooldown is over. Matches no row
+    // when there is none to take. Parameters: key, now, halfOpenMax.
+    takeProbe: compile(
+      style,
+      `
+UPDATE resilience_circuits
+SET status = 'half-open', probes = CASE WHEN status = 'open' THEN 1 ELSE probes + 1 END
+WHERE key = {1} AND (
+  (status = 'open' AND open_until <= CAST({2} AS BIGINT) AND CAST({3} AS INTEGER) > 0)
+  OR (status = 'half-open' AND probes < CAST({3} AS INTEGER))
+)
+RETURNING status;`,
+    ),
   };
 }
 
@@ -85,6 +151,13 @@ function sameState(a: CircuitState, b: CircuitState): boolean {
     a.openUntil === b.openUntil &&
     a.probes === b.probes
   );
+}
+
+const INT4_MAX = 2_147_483_647;
+
+/** The integer `n` for which `count >= n` means `count >= limit`, within the column's range. */
+function toInt4(limit: number, ifNaN: number): number {
+  return Number.isNaN(limit) ? ifNaN : Math.max(0, Math.min(Math.ceil(limit), INT4_MAX));
 }
 
 /** Parameterized statement runner, scoped to a single transaction. */
@@ -111,6 +184,12 @@ export interface SqlDriver {
    * {@link SqlDriver.transaction}.
    */
   run?(sql: string, params: unknown[]): Promise<void>;
+  /**
+   * Non-transactional single-statement write with a `RETURNING` clause, answering the returned rows.
+   * It must reach the primary, never a read replica. Optional: without it, failures, probe grants and
+   * probe outcomes use a locked {@link SqlDriver.transaction}.
+   */
+  returning?(sql: string, params: unknown[]): Promise<unknown[]>;
   /** Run a DDL statement (no parameters). */
   exec(sql: string): Promise<void>;
 }
@@ -143,15 +222,23 @@ export class SqlResilienceStore implements ResilienceStore {
   /**
    * A closed circuit, an open one still cooling down, or a half-open one with every probe slot taken
    * admits without changing state, so those are answered from a plain read. Only a transition
-   * (open → half-open, or granting a probe) takes the row lock and re-decides on the locked row,
-   * which keeps half-open probe admission exclusive.
+   * (open → half-open, or granting a probe) writes, with one conditional UPDATE that re-checks the
+   * row it locks, which keeps half-open probe admission exclusive. A caller that loses the race reads
+   * again; if the row asks for a transition once more, it decides under the row lock.
    */
   async admit(key: string, cfg: BreakerConfig): Promise<Admission> {
     const now = this.clock.now();
-    const rows = await this.driver.read(this.stmts.selectPlain, [key]);
-    const prev = rowToState(rows[0] as Record<string, unknown> | undefined);
-    const { state, admission } = computeAdmit(prev, cfg, now);
-    if (sameState(prev, state)) return admission;
+    const settled = await this.admitFromRead(key, cfg, now);
+    if (settled) return settled;
+    if (this.driver.returning) {
+      const { takeProbe } = this.stmts;
+      // A probe is granted while `probes < max`, so `max` rounds up; `open_until` is an integer.
+      const params = takeProbe.bind(key, Math.floor(now), toInt4(cfg.halfOpenMax ?? 1, 0));
+      const taken = await this.driver.returning(takeProbe.text, params);
+      if (taken.length > 0) return { allow: true, probe: true, status: 'half-open' };
+      const again = await this.admitFromRead(key, cfg, now);
+      if (again) return again;
+    }
     return this.driver.transaction(async (tx): Promise<Admission> => {
       await tx.run(this.stmts.insertInitial, [key]);
       const locked = await tx.all(this.stmts.selectForUpdate, [key]);
@@ -174,7 +261,8 @@ export class SqlResilienceStore implements ResilienceStore {
   /**
    * A non-probe success always lands on closed with no failures whatever the previous state, so it is
    * a single conditional UPDATE that writes nothing when the circuit is already clean. Failures and
-   * probe outcomes depend on the current row and go through the locked load→compute→persist cycle.
+   * probe outcomes are one atomic upsert each, computed by the database from the row it locks. A
+   * driver without `returning` does both through the locked load→compute→persist cycle.
    */
   async record(
     key: string,
@@ -185,6 +273,25 @@ export class SqlResilienceStore implements ResilienceStore {
     if (ok && !probe) {
       await this.runOne(this.stmts.closeIfDirty, [key]);
       return 'closed';
+    }
+    if (this.driver.returning) {
+      const now = this.clock.now();
+      if (probe) {
+        const settle = ok ? this.stmts.settleProbeOk : this.stmts.settleProbeFailed;
+        await this.runOne(settle.text, settle.bind(key, ok ? 0 : now + cfg.cooldownMs));
+        return ok ? 'closed' : 'open';
+      }
+      const { recordFailure } = this.stmts;
+      const fresh = computeRecord(INITIAL_CIRCUIT_STATE, cfg, false, false, now).state;
+      const params = recordFailure.bind(
+        key,
+        fresh.status,
+        fresh.openUntil,
+        toInt4(cfg.threshold, INT4_MAX),
+        now + cfg.cooldownMs,
+      );
+      const rows = await this.driver.returning(recordFailure.text, params);
+      return (rows[0] as { status: CircuitStatus }).status;
     }
     return this.driver.transaction(async (tx): Promise<CircuitStatus> => {
       await tx.run(this.stmts.insertInitial, [key]);
@@ -205,6 +312,18 @@ export class SqlResilienceStore implements ResilienceStore {
       ]);
       return status;
     });
+  }
+
+  /** Admit from a plain read, or `undefined` when admitting would change the row. */
+  private async admitFromRead(
+    key: string,
+    cfg: BreakerConfig,
+    now: number,
+  ): Promise<Admission | undefined> {
+    const rows = await this.driver.read(this.stmts.selectPlain, [key]);
+    const prev = rowToState(rows[0] as Record<string, unknown> | undefined);
+    const { state, admission } = computeAdmit(prev, cfg, now);
+    return sameState(prev, state) ? admission : undefined;
   }
 
   private runOne(sql: string, params: unknown[]): Promise<void> {

@@ -34,6 +34,8 @@ function mikroOrmDriver(orm: MikroORM): SqlDriver {
     run: async (sql, params) => {
       await orm.em.getConnection('write').execute(sql, params, 'run');
     },
+    returning: (sql, params) =>
+      orm.em.getConnection('write').execute(sql, params, 'all') as Promise<unknown[]>,
     exec: async (sql) => {
       await orm.em.getConnection().execute(sql);
     },
