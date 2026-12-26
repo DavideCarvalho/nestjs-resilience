@@ -27,8 +27,8 @@ importers:
   packages/core:
     devDependencies:
       '@dudousxd/nestjs-diagnostics':
-        specifier: ^0.13.0
-        version: 0.13.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
+        specifier: ^1.0.0
+        version: 1.0.1(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
       '@nestjs/common':
         specifier: ^12.7.0
         version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -186,8 +186,8 @@ importers:
   packages/telescope:
     dependencies:
       '@dudousxd/nestjs-diagnostics':
-        specifier: ^0.13.0 || ^1.0.0
-        version: 0.13.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
+        specifier: ^1.0.0
+        version: 1.0.1(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
     devDependencies:
       '@dudousxd/nestjs-telescope':
         specifier: ^5.16.1
@@ -371,13 +371,13 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@dudousxd/nestjs-diagnostics@0.13.0':
-    resolution: {integrity: sha512-sW3qRmS3IdCPVWo0yelD2LZGFXwq8xq6mdcNv9CpHWfl4CIP87b181iw7nlqrdAP5+KXDtlWzQxs3/mT6Ek8/A==}
+  '@dudousxd/nestjs-diagnostics@1.0.1':
+    resolution: {integrity: sha512-vuftoRF5gkG82gePzseXXmuRuBWtDRIMylLwzqpwHXnIJe7VL/YFpmjoKIG5O7tq8Dszxf1fkRadyMz9gEygJg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@nestjs/common': ^10 || ^11 || ^12
       '@nestjs/core': ^10 || ^11 || ^12
-      bullmq: ^5
+      bullmq: ^5 || ^6.0.0
       reflect-metadata: ^0.2
     peerDependenciesMeta:
       '@nestjs/common':
@@ -3444,7 +3444,7 @@ snapshots:
       fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
-  '@dudousxd/nestjs-diagnostics@0.13.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)':
+  '@dudousxd/nestjs-diagnostics@1.0.1(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)':
     optionalDependencies:
       '@nestjs/common': 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.7.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
