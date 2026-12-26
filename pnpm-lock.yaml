@@ -12,52 +12,52 @@ importers:
   .:
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.11
+        specifier: 2.6.11
         version: 2.6.11
       '@changesets/cli':
-        specifier: ^3.2.0
+        specifier: 3.2.0
         version: 3.2.0
       '@typescript/typescript6':
         specifier: 6.0.2
         version: 6.0.2
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
 
   packages/core:
     devDependencies:
       '@dudousxd/nestjs-diagnostics':
-        specifier: ^0.13.0
+        specifier: 0.13.0
         version: 0.13.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
       '@nestjs/common':
-        specifier: ^12.7.0
+        specifier: 12.7.0
         version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core':
-        specifier: ^12.7.0
+        specifier: 12.7.0
         version: 12.7.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express':
-        specifier: ^12.7.0
+        specifier: 12.7.0
         version: 12.7.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(rxjs@7.8.2)
       '@nestjs/testing':
-        specifier: ^12.7.0
+        specifier: 12.7.0
         version: 12.7.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(@nestjs/platform-express@12.7.0)
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       reflect-metadata:
-        specifier: ^0.2.2
+        specifier: 0.2.2
         version: 0.2.2
       rxjs:
-        specifier: ^7.8.2
+        specifier: 7.8.2
         version: 7.8.2
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/store-drizzle:
@@ -66,22 +66,22 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@types/better-sqlite3':
-        specifier: ^9.6.0
+        specifier: 9.6.0
         version: 9.6.0
       better-sqlite3:
-        specifier: ^13.2.0
+        specifier: 13.2.0
         version: 13.2.0
       drizzle-orm:
-        specifier: ^0.45.4
+        specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.4.3)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.12)(@types/react@19.3.4)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(@types/better-sqlite3@9.6.0)(@types/pg@8.23.1)(better-sqlite3@13.2.0)(knex@3.2.10(better-sqlite3@13.2.0)(mysql2@3.26.1(@types/node@26.6.12))(pg@8.23.1))(kysely@0.29.9)(mysql2@3.26.1(@types/node@26.6.12))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@26.6.12)(@types/react@19.3.4)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/store-mikro-orm:
@@ -90,25 +90,25 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@mikro-orm/core':
-        specifier: ^7.2.14
+        specifier: 7.2.14
         version: 7.2.14(dataloader@2.2.3)
       '@mikro-orm/postgresql':
-        specifier: ^7.2.14
+        specifier: 7.2.14
         version: 7.2.14(@mikro-orm/core@7.2.14(dataloader@2.2.3))
       '@testcontainers/postgresql':
-        specifier: ^12.2.3
+        specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
       reflect-metadata:
-        specifier: ^0.2.2
+        specifier: 0.2.2
         version: 0.2.2
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/store-prisma:
@@ -117,22 +117,22 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@prisma/client':
-        specifier: ^7.10.1
+        specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.12)(@types/react@19.3.4)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       '@testcontainers/postgresql':
-        specifier: ^12.2.3
+        specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
       prisma:
-        specifier: ^7.10.1
+        specifier: 7.10.1
         version: 7.10.1(@types/node@26.6.12)(@types/react@19.3.4)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/store-redis:
@@ -141,19 +141,19 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@testcontainers/redis':
-        specifier: ^12.2.3
+        specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
       ioredis:
-        specifier: ^6.2.0
+        specifier: 6.2.0
         version: 6.2.0
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/store-typeorm:
@@ -162,50 +162,50 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@testcontainers/postgresql':
-        specifier: ^12.2.3
+        specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
       pg:
-        specifier: ^8.23.1
+        specifier: 8.23.1
         version: 8.23.1
       reflect-metadata:
-        specifier: ^0.2.2
+        specifier: 0.2.2
         version: 0.2.2
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typeorm:
-        specifier: ^1.1.4
+        specifier: 1.1.4
         version: 1.1.4(better-sqlite3@13.2.0)(ioredis@6.2.0)(mysql2@3.26.1(@types/node@26.6.12))(pg@8.23.1)(redis@6.4.0)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/telescope:
     dependencies:
       '@dudousxd/nestjs-diagnostics':
-        specifier: ^0.13.0 || ^1.0.0
+        specifier: 0.13.0
         version: 0.13.0(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)
     devDependencies:
       '@dudousxd/nestjs-telescope':
-        specifier: ^5.16.1
+        specifier: 5.16.1
         version: 5.16.1(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(ioredis@6.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@dudousxd/nestjs-telescope-testing':
-        specifier: ^3.2.0
+        specifier: 3.2.0
         version: 3.2.0(@dudousxd/nestjs-telescope@5.16.1(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(ioredis@6.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2))(vitest@5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       tsup:
-        specifier: ^9.0.0
+        specifier: 9.0.0
         version: 9.0.0(patch_hash=38da4c36b5a862765ee43a954c950721420dfdac915e245f93d714aa94ac47d6)(jiti@2.7.0)(postcss@8.5.15)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vitest:
-        specifier: ^5.1.2
+        specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@7.3.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:
@@ -1290,9 +1290,6 @@ packages:
 
   '@types/node@18.19.130':
     resolution: {integrity: sha512-GRaXQx6jGfL8sKfaIDD6OupbIHBr9jv7Jnaml9tB7l4v068PAOXqfcujMMo5PhbIs6ggR1XODELqahT2R8v0fg==}
-
-  '@types/node@22.20.8':
-    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
@@ -3090,9 +3087,6 @@ packages:
   undici-types@5.26.5:
     resolution: {integrity: sha512-JlCMO+ehdEIKqlFxk6IfVoAUVmgz7cU7zD/h9XZ0qzeosSHmUJVOzSQvvYSYWXkFXC+IfLKSIffhv0sVZup6pA==}
 
-  undici-types@6.21.0:
-    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
-
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
@@ -4069,7 +4063,7 @@ snapshots:
 
   '@types/better-sqlite3@9.6.0':
     dependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
 
   '@types/chai@5.2.3':
     dependencies:
@@ -4110,13 +4104,13 @@ snapshots:
 
   '@types/docker-modem@3.0.6':
     dependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       '@types/ssh2': 1.15.6
 
   '@types/dockerode@4.0.2':
     dependencies:
       '@types/docker-modem': 3.0.6
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       '@types/ssh2': 1.15.6
 
   '@types/estree@1.0.11': {}
@@ -4128,10 +4122,6 @@ snapshots:
   '@types/node@18.19.130':
     dependencies:
       undici-types: 5.26.5
-
-  '@types/node@22.20.8':
-    dependencies:
-      undici-types: 6.21.0
 
   '@types/node@26.6.12':
     dependencies:
@@ -5364,7 +5354,7 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.2
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       long: 5.3.2
 
   proxy-addr@2.0.8:
@@ -5896,8 +5886,6 @@ snapshots:
   uint8array-extras@1.6.0: {}
 
   undici-types@5.26.5: {}
-
-  undici-types@6.21.0: {}
 
   undici-types@8.9.0: {}
 
